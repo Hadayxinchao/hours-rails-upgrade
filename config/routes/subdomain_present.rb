@@ -15,6 +15,10 @@ resources :reports, only: [:index]
 resources :billables, only: [:index]
 
 resources :api_tokens, only: %i[index create destroy]
+resource :entry_suggestion, only: [:create] do
+  post :confirm
+end
+post "clients/:client_id/summary" => "client_summaries#create", as: :client_summary
 resource :integrations, only: [:show]
 resources :webhook_endpoints, only: %i[create destroy] do
   post :ping, on: :member

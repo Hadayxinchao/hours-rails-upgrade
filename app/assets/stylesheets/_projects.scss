@@ -289,3 +289,24 @@ header {
   .budget-meter-fill { background: #d9534f; }
   .budget-flag, .budget-percent { color: #b52b27; }
 }
+
+// AI-assisted entry and client update (phase 2, step 5)
+.ai-panel { margin-bottom: 1.5em; padding: 0 25px; }
+.ai-entry-form textarea, .ai-summary-text { width: 100%; margin: 0 0 8px; font: inherit; line-height: 1.5; }
+.ai-entry-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px;
+  input[type="submit"], .button { margin: 0; } }
+.ai-hint { color: #777; font-size: .9em; }
+.ai-notes { background: #fff8e6; border-left: 3px solid #e0a030; padding: 8px 12px; margin: 0 0 10px; }
+.ai-review-table { width: 100%; border-collapse: collapse;
+  th { text-align: left; font-weight: normal; color: #777; font-size: .85em; padding: 4px; }
+  td { padding: 4px; vertical-align: top; }
+  select, input[type="number"], input[type="date"], input[type="text"] { width: 100%; margin: 0; }
+  input[type="number"] { min-width: 5em; } }
+.ai-row--check td { background: #fffaf0; }
+.ai-missing { outline: 2px solid #e0a030; }
+.ai-row-error { display: block; color: #a12a1b; font-size: .85em; margin-top: 4px; }
+.ai-start-over { font-size: .9em; }
+.ai-summary-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
+  label { flex: 1 1 140px; } input, select { margin: 0; } }
+.ai-summary-result { margin-top: 14px; }
+.ai-totals { margin-bottom: 10px; }

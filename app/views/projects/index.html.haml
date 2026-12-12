@@ -2,6 +2,9 @@
   .wrapper
     .projects-overview
       .new-entry-wrapper
+        - if Hours.ai_enabled?
+          %h2= t("ai.entry.title")
+          = render "entry_suggestions/panel"
         %h2= t("timers.title")
         = render "timers/panel", timer: current_user.timer
         %h2= t("entries.index.new")

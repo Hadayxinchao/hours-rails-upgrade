@@ -222,3 +222,48 @@ A `hours` command built on the step 4 API: [`cli/README.md`](../../cli/README.md
 Verified from a terminal (Ruby 3.4.6) against the demo stack: login (config written 0600), every
 command, `--json | jq`, and the error exit codes (3 not found, 4 invoiced entry, 1 unknown
 project, 2 revoked token).
+
+## Step 5: AI assistance (tag `phase2/5-ai`)
+
+Two features on the Claude API, both shown only when the server has credentials
+(`ANTHROPIC_API_KEY`, or `AI_ENABLED=true` after `ant auth login`).
+
+| | |
+|---|---|
+| Natural-language entry | On the dashboard: "2h yesterday booking app fixing reminders #backend, 45m standup" becomes rows to review (project, category, hours, date, description), replaced in place with Turbo Streams. **Nothing is saved until the user ticks rows and clicks Save**, and saving goes through the normal `Hour` validations, all or nothing |
+| Not guessing | Claude gets the account's projects and categories as id lists and must answer `0` when a name doesn't clearly match. Every value is checked again on the server (ids exist and aren't archived, 0 < hours ≤ 24 rounded up to the quarter, date within the last year). A row with anything unresolved is highlighted and starts unticked |
+| Client update | On the client page: pick a period and language (English, Vietnamese, Dutch), get a short summary and highlights to edit and copy. **Totals per project and category are computed by Hours** and shown next to the draft; the model is told not to mention hours or money |
+| Privacy | The summary request carries project/category names, dates and work descriptions only: no user names or emails (asserted in a spec). Repeated descriptions are sent once with their dates |
+| Request | `Ai::Claude` is the only class that talks to the API: model `claude-opus-5-5`, structured outputs (`output_config.format` with a JSON schema), effort `low` for parsing and `medium` for writing, system prompt sent with `cache_control`. Server-side refusal fallback is on (`fallbacks: :default`, beta `server-side-fallback-2026-07-01`) |
+| Cost control | Every call is written to `ai_requests` with input, output and cache-read tokens and duration. Each user gets `AI_DAILY_LIMIT` requests a day (100, or 10 in demo mode); the limit is checked before calling the API |
+| Failures | Refusal, truncated answer, rate limit, bad credentials and connection errors each give a plain message in the panel, so the user can enter time by hand |
+
+### Findings
+
+- **Tenant schemas were never migrated on deploy.** `bin/docker-entrypoint` ran `db:prepare`,
+  which migrates the public schema only. Apartment migrates tenants from the `db:migrate` *task*.
+  Earlier steps didn't show it because the demo database had been rebuilt from scratch each
+  time; this step's first browser check on an existing database gave a 500 (`ai_requests` missing
+  in the tenant). The entrypoint now runs `db:migrate` after `db:prepare` (a no-op when every
+  tenant is current), and boot logs show `Succeeded: 1/1 tenants`. Specs couldn't catch it: they
+  create tenants fresh from `schema.rb`.
+- **New advisories since step 4** (bundler-audit): `image_processing` 1.14 (2 critical: code and
+  command execution through operation/option names), `websocket-driver` 0.9.0 (3 high, memory
+  exhaustion), `rack` 2.2.25 and `addressable` 2.9.2 (medium/low). Updated to image_processing
+  2.3.1, websocket-driver 0.9.2, rack 2.2.26 (kept on 2.2: a plain update jumped to Rack 3) and
+  addressable 2.10.0. image_processing 2 no longer depends on MiniMagick or ruby-vips, so
+  `mini_magick` is now in the Gemfile; a client logo variant still renders 100×100.
+- The `anthropic` gem's Ruby bindings for structured outputs and fallbacks aren't in its README;
+  they were read from the installed gem source, and a spec checks the exact JSON the SDK sends
+  (model, `output_config`, `fallbacks`, beta header, `cache_control`) against a WebMock endpoint.
+
+### Result
+
+444 examples, 0 failures (+22: gateway against a fake API endpoint, suggester, summarizer,
+Turbo Stream request specs, feature spec). Brakeman 0, bundler-audit 0, `zeitwerk:check` clean.
+Verified in the browser on the production-mode demo stack with a local stand-in for the Claude
+endpoint (canned answers, no API calls): a two-task note gave one matched row and one
+highlighted row; picking the project and saving created both entries (hashtag became a tag) and
+logged the request's tokens; the client update showed correct totals (52 h) and the draft. No
+request was made to the real Claude API, so the prompts haven't been checked against the model
+yet.

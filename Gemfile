@@ -24,7 +24,8 @@ gem "jquery-rails", "~> 4.6"
 gem "kaminari"
 gem "momentjs-rails"
 gem "normalize-rails"
-gem "image_processing", "~> 1.12"
+gem "image_processing", "~> 2.0", ">= 2.0.3"
+gem "mini_magick", "~> 5.4" # Active Storage variant processor (image_processing 2 no longer bundles it)
 gem "pg"
 gem "pikaday-gem", "~> 1.2.0.0"
 gem "rack-timeout"
@@ -38,6 +39,7 @@ gem "importmap-rails", "~> 2.1" # ES modules for Hotwire, served by Sprockets
 gem "turbo-rails", "~> 2.0"
 gem "stimulus-rails", "~> 1.3"
 gem "solid_cable", "~> 3.0" # Action Cable over Postgres (no Redis)
+gem "anthropic", "~> 2.20" # Claude API (AI-assisted entry and client summaries)
 gem "prawn", "~> 2.5" # invoice PDFs (pure Ruby)
 gem "prawn-table", "~> 0.2"
 gem "sprockets-rails", "~>3.0"

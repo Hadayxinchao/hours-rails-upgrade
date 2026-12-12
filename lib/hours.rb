@@ -36,6 +36,18 @@ module Hours
     ENV["DEMO_MODE"] == "true"
   end
 
+  # AI features (phase 2, step 5) are off unless the server has Claude API
+  # credentials: ANTHROPIC_API_KEY, or AI_ENABLED=true when the SDK finds
+  # credentials another way (e.g. `ant auth login` on a developer machine).
+  def self.ai_enabled?
+    ENV["ANTHROPIC_API_KEY"].present? || ENV["AI_ENABLED"] == "true"
+  end
+
+  # Requests per user per day; the public demo gets a lower default.
+  def self.ai_daily_limit
+    Integer(ENV.fetch("AI_DAILY_LIMIT") { demo_mode? ? 10 : 100 })
+  end
+
   def self.cache_id
     @@cache_id ||= Time.current.to_s
   end

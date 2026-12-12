@@ -1,5 +1,44 @@
 ---
 en:
+  ai:
+    entry:
+      title: Describe your time
+      label: What did you work on?
+      placeholder: "e.g. 2h yesterday on booking app fixing reminders #backend, 30m standup"
+      suggest: Suggest entries
+      thinking: Thinking…
+      hint: AI suggests entries; nothing is saved until you review them.
+      review_hint: Check each row; highlighted fields need your choice.
+      include: Include this entry
+      choose: Choose…
+      save: Save entries
+      start_over: Start over
+      none_selected: Select at least one entry to save.
+      fix_rows: Some rows need fixing before saving.
+      saved:
+        one: Saved 1 entry.
+        other: "Saved %{count} entries."
+    summary:
+      title: Draft a client update
+      from: From
+      to: To
+      language: Language
+      draft: Draft update
+      regenerate: Draft again
+      copy: Copy text
+      review_hint: AI draft. Read and edit before sending; totals are computed by Hours.
+    errors:
+      disabled: AI features aren't configured on this server.
+      daily_limit: "You've reached today's limit of %{limit} AI requests."
+      busy: The AI service is busy. Try again in a minute.
+      unreachable: The AI service can't be reached right now.
+      failed: The AI request failed. Try again, or enter the time by hand.
+      refused: The AI declined this request. Enter the time by hand.
+      too_long: The answer was cut off. Try a shorter note.
+      empty_input: Describe what you worked on first.
+      input_too_long: "Keep the note under %{max} characters."
+      nothing_found: No time entries found in that note.
+      no_entries: No hours logged for this client in that period.
   slack:
     help: "Usage: `/hours 1.5h <project> <category> [description]` · `/hours start <project> <category> [description]` · `/hours stop` · `/hours status`. Durations: 2h, 1.5h, 45m, 1h30m."
     unknown_workspace: This Slack workspace isn't connected to an Hours account. The account owner can connect it under Integrations.

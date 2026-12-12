@@ -1,10 +1,13 @@
 #!/bin/bash
 set -e
 # Prepare primary, cache and queue databases before the web server starts.
-# (Apartment migrates every tenant schema as part of db:migrate.)
+# db:prepare migrates the public schema only: Apartment migrates the tenant
+# schemas from the db:migrate task, so run it as well (a no-op when every
+# tenant is current).
 case " $* " in
   *" puma "*|*" rails server "*|*" bin/rails server "*)
     ./bin/rails db:prepare
+    ./bin/rails db:migrate
     if [ "$DEMO_MODE" = "true" ]; then ./bin/rails demo:seed; fi
     ;;
 esac

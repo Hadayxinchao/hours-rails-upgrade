@@ -21,3 +21,6 @@
         = render "/charts/pie_chart", title: t("charts.hours_per_client"), data: EntryStats.new(@time_series.entries_for_time_span).hours_for_subject_collection(Project.all).to_json
   %ul.clients-projects-overview
     = render "project", projects: @projects
+  - if Hours.ai_enabled?
+    .container
+      = render "client_summaries/section", client: @client

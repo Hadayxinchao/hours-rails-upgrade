@@ -1,0 +1,38 @@
+-# Suggested entries for review: nothing is saved until "Save entries".
+- errors = local_assigns[:errors] || []
+#ai-entry.ai-panel{ data: { turbo: "true" } }
+  - if local_assigns[:alert]
+    %p.timer-message.timer-message--alert= alert
+  - if local_assigns[:notes].present?
+    %p.ai-notes= notes
+  = form_with url: confirm_entry_suggestion_path, class: "ai-review", data: { turbo: "true" } do
+    %table.ai-review-table
+      %thead
+        %tr
+          %th
+          %th= t("entries.index.project")
+          %th= t("entries.index.category")
+          %th= t("entries.index.hours")
+          %th= t("entries.index.date")
+          %th= t("entries.index.description")
+      %tbody
+        - rows.each_with_index do |row, i|
+          - row = row.to_h.symbolize_keys
+          - problems = Array(row[:problems]).map(&:to_sym)
+          - include = row.key?(:include) ? row[:include] == "1" : problems.empty?
+          %tr{ class: ("ai-row--check" if problems.any? || errors[i]) }
+            %td
+              = hidden_field_tag "entries[][include]", "0", id: nil
+              = check_box_tag "entries[][include]", "1", include, id: "ai_include_#{i}", "aria-label": t("ai.entry.include")
+            %td= select_tag "entries[][project_id]", options_from_collection_for_select(Project.unarchived.by_name, :id, :name, row[:project_id]), include_blank: t("ai.entry.choose"), id: "ai_project_#{i}", class: ("ai-missing" if problems.include?(:project))
+            %td= select_tag "entries[][category_id]", options_from_collection_for_select(Category.by_name, :id, :name, row[:category_id]), include_blank: t("ai.entry.choose"), id: "ai_category_#{i}", class: ("ai-missing" if problems.include?(:category))
+            %td= number_field_tag "entries[][hours]", row[:hours], min: 0.25, max: 24, step: 0.25, id: "ai_hours_#{i}", class: ("ai-missing" if problems.include?(:hours))
+            %td= date_field_tag "entries[][date]", row[:date].to_s, id: "ai_date_#{i}", class: ("ai-missing" if problems.include?(:date))
+            %td
+              = text_field_tag "entries[][description]", row[:description], id: "ai_description_#{i}"
+              - if errors[i]
+                %span.ai-row-error= errors[i]
+    .ai-entry-actions
+      = submit_tag t("ai.entry.save"), class: "button"
+      = link_to t("ai.entry.start_over"), root_path, class: "ai-start-over"
+      %span.ai-hint= t("ai.entry.review_hint")

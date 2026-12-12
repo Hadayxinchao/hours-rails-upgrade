@@ -1,0 +1,33 @@
+-# Client update drafted with AI. Replaced in place by Turbo Streams.
+- from = local_assigns[:from] || Date.current - 6
+- to = local_assigns[:to] || Date.current
+#client-summary.ai-panel{ data: { turbo: "true" } }
+  %h3= t("ai.summary.title")
+  = form_with url: client_summary_path(client), class: "ai-summary-form", data: { turbo: "true" } do
+    %label
+      = t("ai.summary.from")
+      = date_field_tag :from, from.iso8601, id: "summary_from"
+    %label
+      = t("ai.summary.to")
+      = date_field_tag :to, to.iso8601, id: "summary_to"
+    %label
+      = t("ai.summary.language")
+      = select_tag :language, options_for_select(Ai::ClientSummarizer::LANGUAGES.invert.to_a, local_assigns[:language] || "en"), id: "summary_language"
+    = submit_tag(local_assigns[:result] ? t("ai.summary.regenerate") : t("ai.summary.draft"), class: "button", data: { disable_with: t("ai.entry.thinking") })
+  - if local_assigns[:alert]
+    %p.timer-message.timer-message--alert= alert
+  - if (result = local_assigns[:result])
+    .ai-summary-result{ data: { controller: "clipboard" } }
+      %table.invoice-table.ai-totals
+        - result.totals.each do |project, category, hours|
+          %tr
+            %td= project
+            %td= category
+            %td.amount= "#{hours} h"
+        %tr.grand-total
+          %td{ colspan: 2 }= t("invoices.fields.total")
+          %td.amount= "#{result.total_hours} h"
+      %textarea.ai-summary-text{ rows: 9, "aria-label": t("ai.summary.title"), data: { clipboard_target: "source" } }= result.text
+      .ai-entry-actions
+        %button.button{ type: "button", data: { action: "clipboard#copy" } }= t("ai.summary.copy")
+        %span.ai-hint{ data: { clipboard_target: "status" } }= t("ai.summary.review_hint")
