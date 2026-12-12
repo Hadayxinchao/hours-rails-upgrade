@@ -41,6 +41,11 @@ RUN SECRET_KEY_BASE_DUMMY=1 APARTMENT_DISABLE_INIT=1 SMTP_ADDRESS=x SMTP_DOMAIN=
 # --- runtime ------------------------------------------------------------
 FROM base
 
+# Release name for error tracking and traces when not deployed by Kamal
+# (Kamal sets KAMAL_VERSION): docker build --build-arg GIT_REVISION=$(git rev-parse HEAD)
+ARG GIT_REVISION=""
+ENV GIT_REVISION=${GIT_REVISION}
+
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /rails /rails
 

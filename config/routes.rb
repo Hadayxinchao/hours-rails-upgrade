@@ -19,6 +19,9 @@ class SubdomainBlank
 end
 
 Hours::Application.routes.draw do
+  # Health check (kamal-proxy, uptime monitors): any host, no sign-in.
+  get "up" => "health#show"
+
   # Slack calls one URL for all workspaces, with or without a subdomain.
   post "integrations/slack/commands" => "slack_commands#create"
 

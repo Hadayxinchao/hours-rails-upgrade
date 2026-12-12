@@ -2,6 +2,7 @@
 # the SDK actually sends and how responses and errors are handled. No network.
 describe Ai::Claude do
   let(:user) { create(:user) }
+  let(:ai_request) { AiRequest.create!(user: user, kind: "entry_suggestion", status: "pending", input: {}) }
   let(:schema) { { type: "object", additionalProperties: false, required: ["ok"], properties: { ok: { type: "boolean" } } } }
   let(:api) { %r{\Ahttps://api\.anthropic\.com/v1/messages} }
 
@@ -21,7 +22,7 @@ describe Ai::Claude do
   end
 
   def call
-    described_class.new(user: user, kind: "entry_suggestion")
+    described_class.new(request: ai_request)
                    .structured(system: "You parse notes.", input: "2h booking", schema: schema, effort: :low)
   end
 
@@ -42,17 +43,17 @@ describe Ai::Claude do
     }).to have_been_made.once
   end
 
-  it "records token usage for each call" do
+  it "records token usage on the request" do
     reply
     call
-    expect(AiRequest.last).to have_attributes(user: user, kind: "entry_suggestion", status: "ok", model: "claude-opus-5-5",
+    expect(ai_request.reload).to have_attributes(status: "pending", model: "claude-opus-5-5",
                                               input_tokens: 812, output_tokens: 41, cache_read_input_tokens: 700)
   end
 
   it "turns a refusal into a message for the user" do
     reply(text: "", stop_reason: "refusal")
     expect { call }.to raise_error(Ai::Error, I18n.t("ai.errors.refused"))
-    expect(AiRequest.last.status).to eq "refused"
+    expect(ai_request.reload.status).to eq "refused"
   end
 
   it "reports a truncated answer instead of parsing half a JSON document" do
@@ -68,16 +69,7 @@ describe Ai::Claude do
     stub_request(:post, api).to_return(status: 401, body: { type: "error", error: { type: "authentication_error", message: "bad key" } }.to_json,
                                        headers: { "Content-Type" => "application/json" })
     expect { call }.to raise_error(Ai::Unavailable, I18n.t("ai.errors.disabled"))
-    expect(AiRequest.where(status: "error").count).to eq 2
-  end
-
-  it "stops at the daily limit without calling the API" do
-    stub_const("ENV", ENV.to_h.merge("AI_DAILY_LIMIT" => "2"))
-    2.times { AiRequest.create!(user: user, kind: "entry_suggestion", status: "ok") }
-    reply
-
-    expect { call }.to raise_error(Ai::Unavailable, I18n.t("ai.errors.daily_limit", limit: 2))
-    expect(a_request(:post, api)).not_to have_been_made
+    expect(ai_request.reload.status).to eq "error"
   end
 
   it "is off without credentials" do

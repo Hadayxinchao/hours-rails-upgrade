@@ -25,7 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: System packages
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick libpq-dev
+        # postgresql-client-17 (PGDG) matches the server: the backup specs run
+        # pg_dump / pg_restore, which refuse a newer server.
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq imagemagick libpq-dev postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true # Ruby version from .ruby-version
@@ -47,6 +52,8 @@ jobs:
         run: bundle exec brakeman --no-pager --quiet --exit-on-warn --no-exit-on-error
       - name: bundler-audit
         run: gem install bundler-audit --no-document && bundle-audit check --update
+      - name: Kamal config resolves
+        run: bundle exec kamal config > /dev/null
 
   docker:
     runs-on: ubuntu-24.04

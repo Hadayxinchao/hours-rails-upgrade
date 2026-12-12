@@ -1,0 +1,4 @@
+-# Shown while an AI request is queued or running; polls for the outcome.
+%p.ai-thinking{ role: "status", data: { controller: "ai-poll", ai_poll_url_value: ai_request_path(ai_request) } }
+  %span.ai-spinner{ "aria-hidden": "true" }
+  = t("ai.thinking")

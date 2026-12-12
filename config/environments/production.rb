@@ -45,6 +45,9 @@ Hours::Application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   # TLS is normally terminated by the load balancer; FORCE_SSL=false for local runs.
   config.force_ssl = ENV.fetch("FORCE_SSL", "true") == "true"
+  # kamal-proxy checks /up over plain HTTP inside the server.
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  config.silence_healthcheck_path = "/up"
   # Behind a TLS-terminating proxy that talks plain HTTP to Puma (for example
   # Cloudflare Tunnel), treat requests as HTTPS so force_ssl does not loop and
   # cookies stay secure.
@@ -57,7 +60,7 @@ Hours::Application.configure do
   config.log_level = :info
 
   # Prepend all log lines with the following tags.
-  # config.log_tags = [ :subdomain, :uuid ]
+  config.log_tags = [:subdomain, :request_id]
 
   # Log to STDOUT (containers / Heroku); replaces the rails_12factor gem.
   if ENV["RAILS_LOG_TO_STDOUT"].present?

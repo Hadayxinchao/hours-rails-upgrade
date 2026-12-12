@@ -4,9 +4,13 @@
     %p.timer-message= notice
   - if local_assigns[:alert]
     %p.timer-message.timer-message--alert= alert
-  = form_with url: entry_suggestion_path, class: "ai-entry-form", data: { turbo: "true" } do |f|
-    = f.text_area :text, value: local_assigns[:text], id: "ai_entry_text", rows: 2, maxlength: Ai::EntrySuggester::MAX_INPUT,
-      placeholder: t("ai.entry.placeholder"), "aria-label": t("ai.entry.label"), required: true
-    .ai-entry-actions
-      = f.submit t("ai.entry.suggest"), class: "button", data: { disable_with: t("ai.entry.thinking") }
-      %span.ai-hint= t("ai.entry.hint")
+  - if (pending = local_assigns[:pending])
+    %p.ai-pending-text= local_assigns[:text]
+    = render "ai_requests/thinking", ai_request: pending
+  - else
+    = form_with url: entry_suggestion_path, class: "ai-entry-form", data: { turbo: "true" } do |f|
+      = f.text_area :text, value: local_assigns[:text], id: "ai_entry_text", rows: 2, maxlength: Ai::EntrySuggester::MAX_INPUT,
+        placeholder: t("ai.entry.placeholder"), "aria-label": t("ai.entry.label"), required: true
+      .ai-entry-actions
+        = f.submit t("ai.entry.suggest"), class: "button", data: { disable_with: t("ai.entry.thinking") }
+        %span.ai-hint= t("ai.entry.hint")

@@ -18,3 +18,11 @@ production:
     class: DemoResetJob
     schedule: every day at 3am
 <% end %>
+<% if ENV["BACKUP_S3_BUCKET"].present? || ENV["BACKUP_DIR"].present? %>
+  database_backup:
+    class: DatabaseBackupJob
+    schedule: every day at 2:30am
+  backup_restore_check:
+    class: BackupVerifyJob
+    schedule: every sunday at 4am
+<% end %>

@@ -49,6 +49,15 @@ gem "twitter-text" # hashtag parsing
 gem "terser"
 gem "puma", "~> 7.2"
 
+# Operations (phase 2, step 6). Each is off unless its env var is set.
+gem "sentry-ruby", "~> 6.0"  # error tracking: Sentry or a self-hosted GlitchTip (SENTRY_DSN)
+gem "sentry-rails", "~> 6.0"
+gem "opentelemetry-sdk", "~> 1.8", require: false # tracing over OTLP (OTEL_EXPORTER_OTLP_ENDPOINT)
+gem "opentelemetry-exporter-otlp", "~> 0.30", require: false
+gem "opentelemetry-instrumentation-rails", require: false
+gem "opentelemetry-instrumentation-pg", require: false
+gem "opentelemetry-instrumentation-net_http", require: false
+
 source "https://rails-assets.org" do
   gem "rails-assets-chartjs", "~> 1.0.1" # Chart.js 1.x API; replaced in the Rails 7 hop
 end
@@ -56,6 +65,7 @@ end
 # caching
 
 group :development do
+  gem "kamal", "~> 2.8", require: false # deploy (config/deploy.yml)
   gem "better_errors"
   gem "binding_of_caller"
   gem "foreman"

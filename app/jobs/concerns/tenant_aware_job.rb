@@ -11,6 +11,9 @@ module TenantAwareJob
 
   included do
     attr_accessor :tenant
+
+    # Inside the job's trace span (perform_now below runs before it starts).
+    before_perform { Observability.tag(tenant: tenant) }
   end
 
   def initialize(...)
@@ -28,6 +31,9 @@ module TenantAwareJob
   end
 
   def perform_now
-    Apartment::Tenant.switch(tenant.presence || Apartment.default_tenant) { super }
+    Apartment::Tenant.switch(tenant.presence || Apartment.default_tenant) do
+      Observability.tag(tenant: tenant) # error tracking scope, also for failures before perform
+      super
+    end
   end
 end

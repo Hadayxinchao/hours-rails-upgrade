@@ -8,6 +8,7 @@ class ApplicationController < ActionController::Base
   before_action :authenticate_user!
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :set_locale
+  before_action :tag_observability
 
   protected
 
@@ -52,6 +53,10 @@ class ApplicationController < ActionController::Base
     else
       redirect_to root_url(subdomain: false)
     end
+  end
+
+  def tag_observability
+    Observability.tag(tenant: Apartment::Tenant.current, user_id: current_user&.id, request_id: request.request_id)
   end
 
   def set_locale

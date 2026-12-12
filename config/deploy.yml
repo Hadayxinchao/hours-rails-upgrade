@@ -1,0 +1,105 @@
+# Kamal 2 deploy for Hours: one server (web + jobs + Postgres), TLS and
+# wildcard subdomains through a Cloudflare Tunnel, no open ports but SSH.
+# Runbook: docs/ops/RUNBOOK.md
+#
+#   KAMAL_HOST=203.0.113.10 bin/kamal setup     # first time
+#   KAMAL_HOST=203.0.113.10 bin/kamal deploy    # every release
+service: hours
+image: <%= ENV.fetch("KAMAL_IMAGE", "hadayxinchao/hours") %> # pushed to ghcr.io (registry below)
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("KAMAL_HOST", "203.0.113.10") %>
+  job:
+    hosts:
+      - <%= ENV.fetch("KAMAL_HOST", "203.0.113.10") %>
+    cmd: bin/jobs
+
+# No host: every subdomain (one per account) goes to the app. TLS ends at
+# Cloudflare; the tunnel accessory below reaches kamal-proxy on port 80.
+# (Single domain without Cloudflare: set `host:` and `ssl: true` instead, with
+# SINGLE_TENANT_MODE=true.)
+proxy:
+  app_port: 3000
+  forward_headers: true
+  healthcheck:
+    path: /up
+    interval: 2
+    timeout: 3
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME", "hadayxinchao") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+env:
+  clear:
+    RAILS_LOG_TO_STDOUT: "1"
+    FORCE_SSL: "true"
+    ASSUME_SSL: "true" # Cloudflare terminates TLS
+    TLD_LENGTH: <%= ENV.fetch("TLD_LENGTH", "1") %>
+    ACTIVE_STORAGE_SERVICE: <%= ENV.fetch("ACTIVE_STORAGE_SERVICE", "amazon") %>
+    SMTP_ADDRESS: <%= ENV.fetch("SMTP_ADDRESS", "smtp.example.com") %>
+    SMTP_DOMAIN: <%= ENV.fetch("SMTP_DOMAIN", "hours.example.com") %>
+    # Error tracking and tracing are off until their secrets/endpoints are set.
+    OTEL_SERVICE_NAME: hours
+    # Backups: S3-compatible bucket (R2, B2, S3, MinIO), daily at 02:30 UTC,
+    # restore check every Sunday. See docs/ops/RUNBOOK.md.
+    BACKUP_KEEP: "14"
+  secret:
+    - SECRET_KEY_BASE
+    - DATABASE_URL
+    - CACHE_DATABASE_URL
+    - QUEUE_DATABASE_URL
+    - SMTP_USERNAME
+    - SMTP_PASSWORD
+    - S3_BUCKET_NAME
+    - AWS_ACCESS_KEY_ID
+    - AWS_SECRET_ACCESS_KEY
+    - ANTHROPIC_API_KEY
+    - SENTRY_DSN
+    - OTEL_EXPORTER_OTLP_ENDPOINT
+    - OTEL_EXPORTER_OTLP_HEADERS
+    - BACKUP_S3_BUCKET
+    - BACKUP_S3_ENDPOINT
+    - BACKUP_S3_REGION
+    - BACKUP_S3_ACCESS_KEY_ID
+    - BACKUP_S3_SECRET_ACCESS_KEY
+
+volumes:
+  - "hours_storage:/rails/storage"
+
+# Keeps the previous release's fingerprinted assets during a rolling deploy.
+asset_path: /rails/public/assets
+
+accessories:
+  db:
+    image: postgres:17-alpine
+    host: <%= ENV.fetch("KAMAL_HOST", "203.0.113.10") %>
+    env:
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - data:/var/lib/postgresql/data
+
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    host: <%= ENV.fetch("KAMAL_HOST", "203.0.113.10") %>
+    cmd: tunnel --no-autoupdate run
+    env:
+      secret:
+        - TUNNEL_TOKEN
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: accessory exec db --interactive --reuse "psql -U postgres hours_production"
+  backup: app exec --roles=job --reuse "bin/rails backup:create"
+  backup-check: app exec --roles=job --reuse "bin/rails backup:verify"
+  backups: app exec --roles=job --reuse "bin/rails backup:list"

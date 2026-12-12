@@ -18,6 +18,7 @@ module Api
 
       before_action :select_account
       before_action :authenticate
+      before_action { Observability.tag(tenant: Apartment::Tenant.current, user_id: @current_user&.id, request_id: request.request_id) }
 
       rescue_from ActiveRecord::RecordNotFound do
         render_error(:not_found, "not_found", "Not found")

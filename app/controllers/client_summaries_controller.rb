@@ -1,13 +1,17 @@
-# Drafts a client update from the hours logged on the client's projects.
+# Drafts a client update from the hours logged on the client's projects
+# (queued AI request; the page polls for the result).
 class ClientSummariesController < ApplicationController
+  include AiResponses
+
   def create
     @client = Client.find(params[:client_id])
     from, to = range
-    result = Ai::ClientSummarizer.new(user: current_user, client: @client, from: from, to: to,
-                                      language: params[:language]).call
-    render_section(result: result, from: from, to: to)
+    Ai::ClientSummarizer.check_period!(@client, from, to)
+    ai_request = AiRequest.start!(user: current_user, kind: "client_summary",
+                                  input: { client_id: @client.id, from: from.iso8601, to: to.iso8601, language: params[:language] })
+    respond_with_ai_request(ai_request)
   rescue Ai::Error => e
-    render_section(alert: e.message, from: from, to: to)
+    render_ai("client-summary", "client_summaries/section", alert: e.message, client: @client, from: from, to: to, language: params[:language])
   end
 
   private
@@ -23,13 +27,5 @@ class ClientSummariesController < ApplicationController
     Date.iso8601(value.to_s)
   rescue Date::Error
     nil
-  end
-
-  def render_section(**locals)
-    locals = locals.merge(client: @client, language: params[:language])
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.replace("client-summary", partial: "client_summaries/section", locals: locals) }
-      format.html { render "client_summaries/page", locals: locals }
-    end
   end
 end

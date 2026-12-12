@@ -267,3 +267,58 @@ highlighted row; picking the project and saving created both entries (hashtag be
 logged the request's tokens; the client update showed correct totals (52 h) and the draft. No
 request was made to the real Claude API, so the prompts haven't been checked against the model
 yet.
+
+## Step 6: operations (tag `phase2/6-ops`)
+
+Running it for real. Full procedures: [`docs/ops/RUNBOOK.md`](../ops/RUNBOOK.md).
+
+| | |
+|---|---|
+| Deploy | [Kamal 2](../../config/deploy.yml): web and job roles plus Postgres 17 and Cloudflare Tunnel accessories on one server; zero-downtime deploys gated on `/up`; rollback to any previous version. `.kamal/secrets` lists where each secret comes from and holds no values. CI checks that the config resolves |
+| TLS and subdomains | Every account is a subdomain, but kamal-proxy's automatic HTTPS needs one fixed host and Let's Encrypt can't issue wildcards over HTTP. TLS therefore ends at Cloudflare and the tunnel reaches kamal-proxy, so only SSH is open on the server |
+| Health | `GET /up`: 200 when booted and Postgres answers, 503 otherwise; no host, session or sign-in; excluded from the HTTPS redirect and the request log |
+| Error tracking | Sentry SDK, pointed at Sentry or a self-hosted GlitchTip by `SENTRY_DSN`. Request and job crashes and `Rails.error.report` calls, tagged with tenant, numeric user id, request id and release. No names, emails, IPs, cookies or bodies (asserted in a spec) |
+| Tracing | OpenTelemetry over OTLP (`OTEL_EXPORTER_OTLP_ENDPOINT`): requests, SQL (obfuscated), jobs, mailers, outgoing HTTP, plus the Anthropic SDK's own span; `hours.tenant` and `enduser.id` on every trace |
+| Backups | Nightly `pg_dump` to an S3-compatible bucket (or a directory) with a manifest of per-table row counts taken from the same snapshot as the dump; a weekly restore drill restores into a scratch database and compares every count; `backup:restore` for a real recovery, in one transaction and only with the database name as confirmation |
+
+### Findings
+
+- **The AI features from step 5 would have failed in production.** `Rack::Timeout` ends every
+  request after 5 seconds (`TIMEOUT_IN_SECONDS`), and a Claude call usually takes longer. Specs
+  don't run rack-timeout, and step 5's local check used a fake endpoint that answered in 1.2 s.
+  AI requests now run in a job (`AiRequestJob`): asking creates a pending `AiRequest` and answers
+  at once, and the panel polls `/ai_requests/:token` until the result is there. Polling uses a
+  Turbo Stream every 1.5 s rather than a broadcast, which avoids the job finishing before the page
+  subscribes. Without JavaScript, the page refreshes itself. A request that hasn't finished after
+  3 minutes is shown as failed. Re-checked with a fake Claude that takes 8 s: the POST returns in
+  99 ms, and the suggestions appear after the job.
+- **Traces were mostly noise.** Solid Queue and Solid Cable poll Postgres every second, and each
+  poll became its own trace. A sampler now keeps only traces that start with a request or a job,
+  and the standard `OTEL_TRACES_SAMPLER` still overrides it.
+- **Job traces had no tenant.** The tag was set in `perform_now`, before Active Job's span starts.
+  Moved to `before_perform`.
+- **A backup's counts must come from the dump's own snapshot.** If counting ran next to `pg_dump`,
+  writes in between would make a correct backup fail its check. The backup now exports a
+  repeatable-read snapshot, counts inside it, and runs `pg_dump --snapshot` on it.
+- **The local test database was still Postgres 9.6**, from phase 1, while CI and production run 17.
+  Tests now run on 17 locally too (all passed unchanged), and CI installs `postgresql-client-17`,
+  because `pg_dump` refuses a newer server.
+
+### Result
+
+470 examples, 0 failures (+26: async AI requests, health check, error tracking including what an
+event contains, sampler, and backups that really dump, restore and compare). Brakeman 0,
+bundler-audit 0, `zeitwerk:check` clean, `kamal config` resolves.
+
+Verified on the production image with local stand-ins (nothing sent to outside services):
+
+- `/up` answered 200 over plain HTTP.
+- At boot, Sentry was initialized and its error subscriber registered. A fake Sentry receiver got
+  an event with tenant, user id 1, release and environment, and no email.
+- Jaeger showed request traces and the AI job's trace (tenant, the 8 s Claude span), with no
+  polling traces.
+- `backup:create` then `backup:verify` on the demo database restored and matched 46 tables and
+  1,660 rows in 1.1 s, and the scratch database was dropped.
+
+Not verified: an actual `kamal setup`/`deploy` to a server and a real Cloudflare Tunnel, which
+need a server and a domain.

@@ -1,0 +1,5 @@
+-# Without JavaScript: the AI panel on its own page, refreshing while pending.
+- content_for(:head) { tag.meta("http-equiv": "refresh", content: "2") } if refresh
+.outer
+  .container
+    = render partial, **locals

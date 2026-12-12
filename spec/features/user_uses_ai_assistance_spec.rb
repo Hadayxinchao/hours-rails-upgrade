@@ -1,4 +1,7 @@
+# Without JavaScript: asking redirects to the request's page, which refreshes
+# until the job is done. Jobs run inline here (perform_enqueued_jobs).
 feature "AI-assisted entry and client updates" do
+  include ActiveJob::TestHelper
   let(:subdomain) { generate(:subdomain) }
   let(:user) { build(:user) }
   let(:gateway) { instance_double(Ai::Claude) }
@@ -21,7 +24,7 @@ feature "AI-assisted entry and client updates" do
     )
     visit root_url(subdomain: subdomain)
     fill_in "ai_entry_text", with: "2h booking reminders #backend, 30m on the map thing"
-    click_button I18n.t("ai.entry.suggest")
+    perform_enqueued_jobs { click_button I18n.t("ai.entry.suggest") }
 
     expect(page).to have_content "'the map thing' could be either project."
     expect(find("#ai_include_0")).to be_checked
@@ -44,7 +47,7 @@ feature "AI-assisted entry and client updates" do
     allow(gateway).to receive(:structured).and_return("summary" => "Reminders are live.", "highlights" => ["SMS reminders"])
 
     visit client_url(client, subdomain: subdomain)
-    click_button I18n.t("ai.summary.draft")
+    perform_enqueued_jobs { click_button I18n.t("ai.summary.draft") }
 
     expect(page).to have_css(".ai-totals", text: "Booking app")
     expect(page).to have_css(".ai-totals", text: "3 h")

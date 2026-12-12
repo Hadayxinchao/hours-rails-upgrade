@@ -11,7 +11,8 @@ describe Ai::ClientSummarizer do
   end
 
   def summarize
-    described_class.new(user: author, client: client, from: Date.new(2026, 12, 1), to: Date.new(2026, 12, 7), language: "vi").call
+    ai_request = AiRequest.create!(user: author, kind: "client_summary", status: "pending", input: {})
+    described_class.new(request: ai_request, client: client, from: Date.new(2026, 12, 1), to: Date.new(2026, 12, 7), language: "vi").call
   end
 
   it "computes the totals itself and sends only work descriptions, never people" do

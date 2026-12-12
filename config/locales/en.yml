@@ -27,7 +27,9 @@ en:
       regenerate: Draft again
       copy: Copy text
       review_hint: AI draft. Read and edit before sending; totals are computed by Hours.
+    thinking: Thinking… this usually takes 5 to 30 seconds.
     errors:
+      timed_out: The AI request didn't finish. Try again, or enter the time by hand.
       disabled: AI features aren't configured on this server.
       daily_limit: "You've reached today's limit of %{limit} AI requests."
       busy: The AI service is busy. Try again in a minute.

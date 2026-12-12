@@ -19,6 +19,7 @@ resource :entry_suggestion, only: [:create] do
   post :confirm
 end
 post "clients/:client_id/summary" => "client_summaries#create", as: :client_summary
+get "ai_requests/:token" => "ai_requests#show", as: :ai_request
 resource :integrations, only: [:show]
 resources :webhook_endpoints, only: %i[create destroy] do
   post :ping, on: :member

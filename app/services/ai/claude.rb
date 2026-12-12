@@ -12,8 +12,8 @@ module Ai
   #   :default`, beta `server-side-fallback-2026-07-01`).
   # - The system prompt is sent with cache_control so repeat calls reuse it.
   #   Short prompts are below the minimum cacheable size and simply don't cache.
-  # - Every call, successful or not, is written to ai_requests (token usage)
-  #   and counts against the user's daily limit.
+  # - Token usage, model, duration and outcome are written to the AiRequest the
+  #   call belongs to (the daily limit is checked when it is created).
   class Claude
     MODEL = "claude-opus-5-5".freeze
     BETAS = ["server-side-fallback-2026-07-01"].freeze
@@ -28,14 +28,12 @@ module Ai
       @client = nil
     end
 
-    def initialize(user:, kind:)
-      @user = user
-      @kind = kind
+    def initialize(request:)
+      @request = request
     end
 
     def structured(system:, input:, schema:, effort:, max_tokens: 16_000)
       raise Unavailable, I18n.t("ai.errors.disabled") unless Hours.ai_enabled?
-      raise Unavailable, I18n.t("ai.errors.daily_limit", limit: Hours.ai_daily_limit) if over_limit?
 
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       message = request(system:, input:, schema:, effort:, max_tokens:)
@@ -52,7 +50,7 @@ module Ai
       raise Unavailable, I18n.t("ai.errors.unreachable")
     rescue Anthropic::Errors::APIStatusError => e
       log_failure(started)
-      Rails.logger.error("[ai] #{@kind} failed: #{e.class} #{e.status}")
+      Rails.error.report(e, handled: true, context: { ai_request_id: @request.id, kind: @request.kind })
       raise Error, I18n.t("ai.errors.failed")
     end
 
@@ -84,15 +82,11 @@ module Ai
       raise Error, I18n.t("ai.errors.failed")
     end
 
-    def over_limit?
-      AiRequest.where(user: @user).today.count >= Hours.ai_daily_limit
-    end
-
     def record(message, started)
       usage = message.usage
-      AiRequest.create!(
-        user: @user, kind: @kind, model: message.model.to_s,
-        status: message.stop_reason == :refusal ? "refused" : "ok",
+      @request.update!(
+        model: message.model.to_s,
+        status: message.stop_reason == :refusal ? "refused" : @request.status,
         input_tokens: usage.input_tokens.to_i, output_tokens: usage.output_tokens.to_i,
         cache_read_input_tokens: usage.cache_read_input_tokens.to_i,
         duration_ms: elapsed_ms(started)
@@ -102,7 +96,7 @@ module Ai
     def log_failure(started)
       return unless started
 
-      AiRequest.create!(user: @user, kind: @kind, model: MODEL, status: "error", duration_ms: elapsed_ms(started))
+      @request.update!(model: MODEL, status: "error", duration_ms: elapsed_ms(started))
     end
 
     def elapsed_ms(started)

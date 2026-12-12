@@ -4,12 +4,13 @@ describe Ai::EntrySuggester do
   let!(:dev) { create(:category, name: "Development") }
   let(:today) { Date.new(2026, 12, 11) }
   let(:gateway) { instance_double(Ai::Claude) }
+  let(:ai_request) { AiRequest.create!(user: user, kind: "entry_suggestion", status: "pending", input: {}) }
 
-  before { allow(Ai::Claude).to receive(:new).with(user: user, kind: "entry_suggestion").and_return(gateway) }
+  before { allow(Ai::Claude).to receive(:new).with(request: ai_request).and_return(gateway) }
 
   def suggest(text, entries:, notes: "")
     allow(gateway).to receive(:structured).and_return("entries" => entries, "notes" => notes)
-    described_class.new(user: user, text: text, today: today).call
+    described_class.new(request: ai_request, text: text, today: today).call
   end
 
   it "keeps Claude's matches after checking them, rounding hours up to quarter hours" do
@@ -48,8 +49,8 @@ describe Ai::EntrySuggester do
   end
 
   it "rejects empty or oversized notes before calling the API" do
-    expect { described_class.new(user: user, text: " ").call }.to raise_error(Ai::Error, I18n.t("ai.errors.empty_input"))
-    expect { described_class.new(user: user, text: "x" * 1_001).call }.to raise_error(Ai::Error, /under 1000/)
+    expect { described_class.new(request: ai_request, text: " ").call }.to raise_error(Ai::Error, I18n.t("ai.errors.empty_input"))
+    expect { described_class.check_input!("x" * 1_001) }.to raise_error(Ai::Error, /under 1000/)
     expect(Ai::Claude).not_to have_received(:new)
   end
 end

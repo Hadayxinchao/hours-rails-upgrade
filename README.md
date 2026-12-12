@@ -70,7 +70,7 @@ The follow-up work a client usually asks for next, done the same way (small step
 | 4. API and integrations | [`phase2/4-api`](../../tree/phase2/4-api) | ✅ | REST API with personal tokens, rate limit and an [OpenAPI document](docs/api/openapi.yaml) that every response is validated against; signed webhooks with SSRF protection; Slack `/hours` |
 | + Command line | (in `main`) | ✅ | [`hours` CLI](cli/README.md) on the API: log, timer, list, edit, report, `--json` for scripts; tested end to end against the real API in-process |
 | 5. AI assistance | [`phase2/5-ai`](../../tree/phase2/5-ai) | ✅ | Claude turns "2h yesterday on booking…" into entries you review before saving; client update drafts with totals computed by Hours; per-user daily limit, token usage logged, hidden without a key. Fixed tenant schemas not being migrated on deploy |
-| 6. Operations | | ⏳ | Kamal, error tracking, OpenTelemetry, tested backups |
+| 6. Operations | [`phase2/6-ops`](../../tree/phase2/6-ops) | ✅ | Kamal deploy with Cloudflare Tunnel (wildcard subdomains, no open ports), `/up` health check, Sentry/GlitchTip and OpenTelemetry without personal data, nightly backups with a weekly restore drill; AI calls moved to jobs (Rack::Timeout would have cut them off). [Runbook](docs/ops/RUNBOOK.md) |
 
 ### Results
 
@@ -91,7 +91,7 @@ All three versions rebuilt from their own commits and benchmarked back to back (
 | Known gem vulnerabilities (bundler-audit) | 167 (4 critical, 43 high) | **0** |
 | Brakeman warnings | 8 (and missed 1 critical) | **0** |
 | App bugs found and fixed | | **5**: data wipe via one URL, CSV ignoring filters, report filters 500ing, public hardcoded Devise secret, broken production cache |
-| Specs | 280 | **444**, 0 deprecation warnings |
+| Specs | 280 | **470**, 0 deprecation warnings |
 | SQL statements for the CSV export | 89,006 | **13** |
 | Inviting a user (request time) | SMTP inside the request | 0.13 s (Solid Queue) |
 | Infrastructure | Postgres + memcached + idle Delayed Job worker | Postgres only (Solid Queue, Solid Cache) |
