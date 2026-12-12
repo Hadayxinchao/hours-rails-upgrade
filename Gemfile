@@ -19,7 +19,7 @@ gem "hashtel", "~> 0.0.2"
 gem "high_voltage"
 gem "holidays"
 gem "http_accept_language"
-gem "jquery-atwho-rails", "~> 1.3.2" # autocomplete
+gem "jquery-atwho-rails", "~> 1.5.4" # autocomplete
 gem "jquery-rails", "~> 4.6"
 gem "kaminari"
 gem "momentjs-rails"
@@ -27,7 +27,7 @@ gem "normalize-rails"
 gem "image_processing", "~> 2.0", ">= 2.0.3"
 gem "mini_magick", "~> 5.4" # Active Storage variant processor (image_processing 2 no longer bundles it)
 gem "pg"
-gem "pikaday-gem", "~> 1.2.0.0"
+gem "pikaday-gem", "~> 1.4.0"
 gem "rack-timeout"
 gem "rails", "~> 8.1.0"
 gem "recipient_interceptor"
