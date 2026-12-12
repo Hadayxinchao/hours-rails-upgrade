@@ -59,7 +59,7 @@ gem "opentelemetry-instrumentation-pg", require: false
 gem "opentelemetry-instrumentation-net_http", require: false
 
 source "https://rails-assets.org" do
-  gem "rails-assets-chartjs", "~> 1.0.1" # Chart.js 1.x API; replaced in the Rails 7 hop
+  gem "rails-assets-chartjs", "~> 4.5.1" # Chart.js 1.x API; replaced in the Rails 7 hop
 end
 
 # caching
